@@ -22,7 +22,6 @@ const SEPOLIA_RPC_URL =
 
 const SEPOLIA_CHAIN_ID = 11155111;
 
-// Alchemy Free-tier eth_getLogs requests are limited to 10 blocks.
 const LOG_CHUNK_SIZE = 10;
 const MIN_LOG_CHUNK_SIZE = 10;
 const FACTORY_DEPLOYMENT_BLOCK = 12055904;
