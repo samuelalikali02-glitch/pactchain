@@ -23,12 +23,12 @@ const NETWORK_NAME = 'Ethereum Sepolia';
 const SEPOLIA_CHAIN_ID = 11155111;
 const SEPOLIA_RPC_URL = process.env.REACT_APP_SEPOLIA_RPC_URL;
 
-// Alchemy Free currently permits at most 10 blocks per eth_getLogs request.
-// A higher configured value may be tried, but the scanner automatically halves
-// the range when the RPC provider rejects it.
+// Keep requests within the conservative 10-block range used by this
+// Alchemy Free configuration. The environment variable may lower this value,
+// but cannot raise it beyond 10 and trigger repeated rejected requests.
 const CONFIGURED_LOG_CHUNK_SIZE = Number(process.env.REACT_APP_SEPOLIA_MAX_LOG_RANGE || 10);
 const LOG_CHUNK_SIZE = Number.isFinite(CONFIGURED_LOG_CHUNK_SIZE)
-  ? Math.max(1, Math.floor(CONFIGURED_LOG_CHUNK_SIZE))
+  ? Math.min(10, Math.max(1, Math.floor(CONFIGURED_LOG_CHUNK_SIZE)))
   : 10;
 const MIN_LOG_CHUNK_SIZE = 1;
 
@@ -316,6 +316,8 @@ async function scanIncrementalLogs({
   // from a possible short reorganization.
   let workingLogs = previousLogs.filter(log => Number(log.blockNumber) < scanFrom);
   let chunkSize = LOG_CHUNK_SIZE;
+  let successfulChunksSincePersist = 0;
+  const CACHE_PERSIST_INTERVAL_CHUNKS = 25;
   const totalBlocks = Math.max(1, toBlock - scanFrom + 1);
 
   if (typeof onProgress === 'function') {
@@ -360,7 +362,11 @@ async function scanIncrementalLogs({
           scanCache.escrowLogs[cacheKey] = workingLogs;
           scanCache.escrowCheckpoints[cacheKey] = endBlock;
         }
-        persistScanCache();
+        successfulChunksSincePersist += 1;
+        if (successfulChunksSincePersist >= CACHE_PERSIST_INTERVAL_CHUNKS) {
+          persistScanCache();
+          successfulChunksSincePersist = 0;
+        }
 
         if (typeof onProgress === 'function') {
           const scannedBlocks = Math.min(
@@ -380,6 +386,7 @@ async function scanIncrementalLogs({
         const message = getRpcErrorMessage(error);
 
         if (isPrunedHistoryError(message)) {
+          persistScanCache();
           throw new Error(
             'The configured Sepolia RPC cannot serve this historical log range (pruned history). Use an archive-capable Sepolia RPC endpoint in app/.env.'
           );
@@ -387,6 +394,7 @@ async function scanIncrementalLogs({
 
         if (isRangeLimitError(message)) {
           if (chunkSize <= MIN_LOG_CHUNK_SIZE) {
+            persistScanCache();
             throw new Error(
               `The Sepolia RPC rejected even a ${MIN_LOG_CHUNK_SIZE}-block log request at block ${cursor}. The provider may impose a response-size or address-filter limit; use another RPC endpoint or split the address query.`
             );
@@ -409,6 +417,7 @@ async function scanIncrementalLogs({
 
         attempt += 1;
         if (attempt > 4) {
+          persistScanCache();
           throw new Error(
             `Sepolia log scan failed for ${address} at blocks ${cursor}-${endBlock}: ${error.message || 'RPC request failed'}`
           );
@@ -423,9 +432,10 @@ async function scanIncrementalLogs({
     }
 
     cursor = endBlock + 1;
-    if (cursor <= toBlock) await delay(250);
   }
 
+  // Flush the final partial batch and guarantee the completed checkpoint is saved.
+  persistScanCache();
   return workingLogs;
 }
 
