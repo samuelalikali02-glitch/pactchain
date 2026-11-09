@@ -1,0 +1,1374 @@
+
+/* ==========================================
+   PACTCHAIN PREMIUM MARKETPLACE
+   White surfaces + purple accents
+========================================== */
+
+.pc-marketplace {
+  --pc-purple: #7544d8;
+  --pc-purple-dark: #5e32bc;
+  --pc-purple-light: #f2edff;
+  --pc-purple-border: #e5dafa;
+
+  --pc-heading: #1c1b2a;
+  --pc-text: #646477;
+  --pc-muted: #9291a3;
+
+  --pc-border: #ecebf1;
+  --pc-surface: #ffffff;
+  --pc-background: #f9f8fc;
+
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+  width: 100%;
+  min-width: 0;
+
+  color: var(--pc-heading);
+  font-family: inherit;
+}
+
+.pc-marketplace * {
+  box-sizing: border-box;
+}
+
+/* ==========================================
+   HEADER
+========================================== */
+
+.pc-marketplace-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  padding: 8px 0 12px;
+}
+
+.pc-marketplace-header-content {
+  max-width: 680px;
+}
+
+.pc-marketplace-breadcrumb {
+  margin-bottom: 17px;
+  color: var(--pc-muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.pc-marketplace-breadcrumb span {
+  margin: 0 8px;
+  color: var(--pc-purple);
+}
+
+.pc-marketplace-header h1 {
+  margin: 0;
+  font-size: clamp(27px, 3.2vw, 39px);
+  line-height: 1.2;
+  letter-spacing: -1.5px;
+  font-weight: 800;
+  color: var(--pc-heading);
+}
+
+.pc-marketplace-header h1 span {
+  color: var(--pc-purple);
+}
+
+.pc-marketplace-header p {
+  margin: 12px 0 0;
+  max-width: 540px;
+  color: var(--pc-text);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.pc-marketplace-publish {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+
+  min-height: 45px;
+  padding: 0 19px;
+
+  border: 0;
+  border-radius: 10px;
+
+  color: #fff;
+  background: var(--pc-purple);
+
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+
+  cursor: pointer;
+  white-space: nowrap;
+
+  transition:
+    background .2s ease,
+    transform .2s ease,
+    box-shadow .2s ease;
+}
+
+.pc-marketplace-publish:hover {
+  background: var(--pc-purple-dark);
+  transform: translateY(-1px);
+  box-shadow: 0 7px 18px rgba(117, 68, 216, .19);
+}
+
+.pc-marketplace-publish:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* ==========================================
+   ALERTS
+========================================== */
+
+.pc-marketplace-alert {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+
+  padding: 13px 16px;
+  border-radius: 10px;
+
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.pc-marketplace-alert > span {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+
+  width: 23px;
+  height: 23px;
+
+  flex-shrink: 0;
+  border-radius: 50%;
+  font-weight: 800;
+}
+
+.pc-marketplace-error {
+  color: #a12a42;
+  background: #fff2f4;
+  border: 1px solid #f8d5dc;
+}
+
+.pc-marketplace-error > span {
+  color: #fff;
+  background: #d94b68;
+}
+
+.pc-marketplace-success {
+  color: #18764b;
+  background: #edfff5;
+  border: 1px solid #c8efda;
+}
+
+.pc-marketplace-success > span {
+  color: #fff;
+  background: #239a61;
+}
+
+/* ==========================================
+   STATISTICS
+========================================== */
+
+.pc-marketplace-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.pc-marketplace-stat {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+
+  min-width: 0;
+  padding: 19px 17px;
+
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-border);
+  border-radius: 13px;
+
+  transition:
+    border-color .2s ease,
+    transform .2s ease;
+}
+
+.pc-marketplace-stat:hover {
+  border-color: var(--pc-purple-border);
+  transform: translateY(-2px);
+}
+
+.pc-stat-icon {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  width: 43px;
+  height: 43px;
+
+  flex-shrink: 0;
+  border-radius: 12px;
+
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.purple-icon {
+  color: #7544d8;
+  background: #f2edff;
+}
+
+.blue-icon {
+  color: #3975cf;
+  background: #edf4ff;
+}
+
+.green-icon {
+  color: #29966a;
+  background: #eaf9f1;
+}
+
+.orange-icon {
+  color: #d38a37;
+  background: #fff6e9;
+}
+
+.pc-marketplace-stat strong {
+  display: block;
+  margin-bottom: 4px;
+
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--pc-heading);
+}
+
+.pc-marketplace-stat span {
+  display: block;
+  color: var(--pc-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* ==========================================
+   CREATE SERVICE PANEL
+========================================== */
+
+.pc-marketplace-create {
+  padding: 25px;
+
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-purple-border);
+  border-radius: 15px;
+
+  box-shadow: 0 5px 20px rgba(65, 42, 120, .04);
+}
+
+.pc-marketplace-create-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+
+  padding-bottom: 19px;
+  border-bottom: 1px solid var(--pc-border);
+}
+
+.pc-marketplace-section-label {
+  display: block;
+  margin-bottom: 9px;
+
+  color: var(--pc-purple);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+}
+
+.pc-marketplace-create-heading h2,
+.pc-marketplace-section-heading h2 {
+  margin: 0;
+  color: var(--pc-heading);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -.5px;
+}
+
+.pc-marketplace-create-heading p,
+.pc-marketplace-section-heading p {
+  margin: 8px 0 0;
+  color: var(--pc-text);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.pc-marketplace-close {
+  width: 34px;
+  height: 34px;
+
+  border: 1px solid var(--pc-border);
+  border-radius: 9px;
+
+  color: var(--pc-text);
+  background: #fff;
+
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.pc-marketplace-close:hover {
+  color: var(--pc-purple);
+  border-color: var(--pc-purple-border);
+}
+
+.pc-marketplace-form {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+  padding-top: 20px;
+}
+
+.pc-marketplace-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  color: var(--pc-heading);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pc-marketplace-form input,
+.pc-marketplace-form textarea,
+.pc-marketplace-form select {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 13px;
+
+  border: 1px solid var(--pc-border);
+  border-radius: 9px;
+
+  background: #fff;
+  color: var(--pc-heading);
+
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+
+  outline: none;
+  transition:
+    border-color .2s ease,
+    box-shadow .2s ease;
+}
+
+.pc-marketplace-form input:focus,
+.pc-marketplace-form textarea:focus,
+.pc-marketplace-form select:focus,
+.pc-marketplace-search input:focus,
+.pc-service-action textarea:focus {
+  border-color: var(--pc-purple);
+  box-shadow: 0 0 0 3px rgba(117, 68, 216, .09);
+}
+
+.pc-marketplace-form textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.pc-marketplace-form-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.pc-marketplace-form-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+
+  padding-top: 12px;
+  border-top: 1px solid var(--pc-border);
+}
+
+.pc-marketplace-form-footer p {
+  color: var(--pc-muted);
+  font-size: 11px;
+}
+
+.pc-marketplace-login-note {
+  margin-top: 18px;
+  padding: 15px;
+
+  border-radius: 9px;
+  background: var(--pc-purple-light);
+  color: var(--pc-purple-dark);
+
+  font-size: 13px;
+}
+
+/* ==========================================
+   DISCOVERY / SEARCH
+========================================== */
+
+.pc-marketplace-discovery {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+
+.pc-marketplace-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  width: 100%;
+  min-height: 54px;
+  padding: 0 10px 0 16px;
+
+  border: 1px solid var(--pc-border);
+  border-radius: 12px;
+
+  background: #fff;
+
+  transition:
+    border-color .2s ease,
+    box-shadow .2s ease;
+}
+
+.pc-marketplace-search:focus-within {
+  border-color: var(--pc-purple);
+  box-shadow: 0 0 0 3px rgba(117, 68, 216, .07);
+}
+
+.pc-search-icon {
+  color: var(--pc-purple);
+  font-size: 27px;
+  line-height: 1;
+}
+
+.pc-marketplace-search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+
+  border: 0;
+  outline: 0;
+  box-shadow: none !important;
+
+  color: var(--pc-heading);
+  background: transparent;
+
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.pc-marketplace-search input::placeholder {
+  color: #aaa8b8;
+}
+
+.pc-marketplace-search-button {
+  min-height: 36px;
+  padding: 0 14px;
+
+  border: 0;
+  border-radius: 8px;
+
+  color: #fff;
+  background: var(--pc-purple);
+
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+
+  cursor: pointer;
+}
+
+.pc-marketplace-search-button:hover {
+  background: var(--pc-purple-dark);
+}
+
+.pc-marketplace-search-button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+/* ==========================================
+   CATEGORIES
+========================================== */
+
+.pc-marketplace-categories {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  width: 100%;
+  padding-bottom: 5px;
+
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #d9c9f5 transparent;
+}
+
+.pc-category-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 0 12px;
+
+  border: 1px solid var(--pc-border);
+  border-radius: 8px;
+
+  color: var(--pc-text);
+  background: #fff;
+
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+
+  cursor: pointer;
+  transition: all .2s ease;
+}
+
+.pc-category-chip span {
+  color: var(--pc-muted);
+  font-size: 10px;
+}
+
+.pc-category-chip:hover {
+  border-color: var(--pc-purple-border);
+  color: var(--pc-purple);
+}
+
+.pc-category-chip.active {
+  color: #fff;
+  background: var(--pc-purple);
+  border-color: var(--pc-purple);
+}
+
+.pc-category-chip.active span {
+  color: rgba(255, 255, 255, .75);
+}
+
+/* ==========================================
+   LISTING SECTION
+========================================== */
+
+.pc-marketplace-listing-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+
+  padding-top: 7px;
+}
+
+.pc-marketplace-listing-heading h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -.4px;
+}
+
+.pc-marketplace-listing-heading p {
+  margin: 6px 0 0;
+  color: var(--pc-muted);
+  font-size: 12px;
+}
+
+.pc-marketplace-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  padding: 7px 11px;
+
+  border: 1px solid #d8f1e2;
+  border-radius: 999px;
+
+  color: #29835a;
+  background: #f0fbf5;
+
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.pc-marketplace-live span {
+  width: 7px;
+  height: 7px;
+
+  border-radius: 50%;
+  background: #39b879;
+}
+
+/* ==========================================
+   SERVICE GRID
+========================================== */
+
+.pc-marketplace-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px;
+}
+
+.pc-service-card {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+
+  min-width: 0;
+  padding: 20px;
+
+  border: 1px solid var(--pc-border);
+  border-radius: 14px;
+
+  background: #fff;
+
+  transition:
+    transform .22s ease,
+    border-color .22s ease,
+    box-shadow .22s ease;
+}
+
+.pc-service-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--pc-purple-border);
+  box-shadow: 0 10px 28px rgba(44, 32, 75, .07);
+}
+
+.pc-service-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.pc-service-category {
+  display: inline-flex;
+  align-items: center;
+
+  min-height: 26px;
+  padding: 0 10px;
+
+  border-radius: 6px;
+
+  color: var(--pc-purple-dark);
+  background: var(--pc-purple-light);
+
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.pc-service-price {
+  color: var(--pc-purple-dark);
+  font-size: 16px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.pc-service-card-content {
+  flex: 1;
+}
+
+.pc-service-card-content h3 {
+  margin: 0 0 10px;
+
+  color: var(--pc-heading);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.pc-service-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+
+  overflow: hidden;
+
+  margin: 0;
+
+  color: var(--pc-text);
+  font-size: 12px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pc-service-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+
+  margin-top: 14px;
+}
+
+.pc-service-tags span {
+  padding: 5px 9px;
+
+  border: 1px solid #eeedf3;
+  border-radius: 6px;
+
+  color: #777588;
+  background: #faf9fc;
+
+  font-size: 10px;
+  font-weight: 600;
+}
+
+/* ==========================================
+   SELLER / DELIVERY
+========================================== */
+
+.pc-service-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+
+  padding-top: 14px;
+  border-top: 1px solid var(--pc-border);
+}
+
+.pc-service-seller {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.pc-service-seller img,
+.pc-service-avatar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  width: 36px;
+  height: 36px;
+
+  flex-shrink: 0;
+  border-radius: 50%;
+
+  object-fit: cover;
+}
+
+.pc-service-avatar {
+  color: var(--pc-purple);
+  background: var(--pc-purple-light);
+
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.pc-service-seller-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.pc-service-seller-info strong {
+  overflow: hidden;
+  max-width: 150px;
+
+  color: var(--pc-heading);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pc-service-seller-info span {
+  color: var(--pc-muted);
+  font-size: 10px;
+}
+
+.pc-service-delivery {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+
+  color: var(--pc-text);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.pc-service-delivery span {
+  color: var(--pc-purple);
+  font-size: 16px;
+}
+
+/* ==========================================
+   HIRING ACTION
+========================================== */
+
+.pc-service-action {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.pc-service-action textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+
+  resize: vertical;
+
+  border: 1px solid var(--pc-border);
+  border-radius: 8px;
+
+  outline: none;
+
+  color: var(--pc-heading);
+  background: #fcfbfe;
+
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1.6;
+
+  transition:
+    border-color .2s ease,
+    box-shadow .2s ease;
+}
+
+.pc-service-action textarea::placeholder {
+  color: #aaa8b8;
+}
+
+.pc-service-hire-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  width: 100%;
+  min-height: 40px;
+  padding: 0 13px;
+
+  border: 1px solid var(--pc-purple);
+  border-radius: 8px;
+
+  color: #fff;
+  background: var(--pc-purple);
+
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+
+  cursor: pointer;
+  transition: all .2s ease;
+}
+
+.pc-service-hire-button:hover {
+  border-color: var(--pc-purple-dark);
+  background: var(--pc-purple-dark);
+}
+
+.pc-service-hire-button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.pc-service-owner-note {
+  padding: 11px 12px;
+
+  border: 1px solid var(--pc-purple-border);
+  border-radius: 8px;
+
+  color: var(--pc-purple-dark);
+  background: var(--pc-purple-light);
+
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pc-service-owner-note span {
+  margin-right: 6px;
+}
+
+.pc-service-signin {
+  padding: 11px 12px;
+
+  border: 1px solid var(--pc-border);
+  border-radius: 8px;
+
+  color: var(--pc-text);
+  background: #faf9fc;
+
+  font-size: 11px;
+}
+
+/* ==========================================
+   EMPTY / LOADING
+========================================== */
+
+.pc-marketplace-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 260px;
+  padding: 35px 20px;
+
+  border: 1px dashed #ddd5eb;
+  border-radius: 14px;
+
+  background: #fff;
+  text-align: center;
+}
+
+.pc-marketplace-empty-icon {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  width: 54px;
+  height: 54px;
+  margin-bottom: 13px;
+
+  border-radius: 15px;
+
+  color: var(--pc-purple);
+  background: var(--pc-purple-light);
+
+  font-size: 29px;
+}
+
+.pc-marketplace-empty h3 {
+  margin: 0;
+  color: var(--pc-heading);
+  font-size: 17px;
+}
+
+.pc-marketplace-empty p {
+  margin: 9px 0 0;
+  max-width: 350px;
+
+  color: var(--pc-muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.pc-marketplace-loading-spinner {
+  width: 30px;
+  height: 30px;
+  margin-bottom: 15px;
+
+  border: 3px solid var(--pc-purple-light);
+  border-top-color: var(--pc-purple);
+  border-radius: 50%;
+
+  animation: pc-marketplace-spin .8s linear infinite;
+}
+
+@keyframes pc-marketplace-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pc-marketplace-reset {
+  margin-top: 17px;
+  padding: 9px 15px;
+
+  border: 1px solid var(--pc-purple-border);
+  border-radius: 8px;
+
+  color: var(--pc-purple);
+  background: #fff;
+
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+
+  cursor: pointer;
+}
+
+/* ==========================================
+   TRUST FOOTER
+========================================== */
+
+.pc-marketplace-trust {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+
+  padding: 19px 21px;
+
+  border: 1px solid var(--pc-purple-border);
+  border-radius: 12px;
+
+  background: linear-gradient(
+    110deg,
+    #f5f0ff 0%,
+    #fff 100%
+  );
+}
+
+.pc-trust-icon {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  width: 43px;
+  height: 43px;
+
+  flex-shrink: 0;
+
+  border-radius: 12px;
+
+  color: #fff;
+  background: var(--pc-purple);
+
+  font-size: 22px;
+}
+
+.pc-marketplace-trust h3 {
+  margin: 0;
+  color: var(--pc-heading);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.pc-marketplace-trust p {
+  margin: 6px 0 0;
+  color: var(--pc-text);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+/* ==========================================
+   RESPONSIVE DESIGN
+========================================== */
+
+@media (max-width: 1100px) {
+  .pc-marketplace-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pc-marketplace-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .pc-marketplace {
+    gap: 19px;
+  }
+
+  .pc-marketplace-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .pc-marketplace-header h1 {
+    font-size: 28px;
+    letter-spacing: -1px;
+  }
+
+  .pc-marketplace-header p {
+    font-size: 12px;
+  }
+
+  .pc-marketplace-publish {
+    width: 100%;
+  }
+
+  .pc-marketplace-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pc-marketplace-create {
+    padding: 17px;
+  }
+
+  .pc-marketplace-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pc-marketplace-form-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .pc-marketplace-form-footer .pc-marketplace-publish {
+    width: 100%;
+  }
+
+  .pc-marketplace-listing-heading {
+    align-items: flex-start;
+  }
+
+  .pc-marketplace-trust {
+    align-items: flex-start;
+    padding: 15px;
+  }
+}
+
+@media (max-width: 430px) {
+  .pc-marketplace-stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+
+  .pc-marketplace-stat {
+    gap: 9px;
+    padding: 13px 10px;
+  }
+
+  .pc-stat-icon {
+    width: 35px;
+    height: 35px;
+    font-size: 16px;
+  }
+
+  .pc-marketplace-stat strong {
+    font-size: 17px;
+  }
+
+  .pc-marketplace-stat span {
+    font-size: 9px;
+  }
+
+  .pc-marketplace-search {
+    flex-wrap: wrap;
+    padding: 10px;
+  }
+
+  .pc-marketplace-search input {
+    flex: 1;
+  }
+
+  .pc-marketplace-search-button {
+    width: 100%;
+  }
+
+  .pc-service-card {
+    padding: 16px;
+  }
+
+  .pc-service-card-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .pc-service-card-footer {
+    align-items: flex-start;
+  }
+}
+
+/* ==========================================
+   MARKETPLACE TEXT VISIBILITY FIX
+========================================== */
+
+.pc-marketplace {
+  color: #211B35 !important;
+  background: #FFFFFF;
+}
+
+.pc-marketplace h1,
+.pc-marketplace h2,
+.pc-marketplace h3,
+.pc-marketplace strong {
+  color: #211B35 !important;
+}
+
+.pc-marketplace .pc-marketplace-header h1 {
+  color: #211B35 !important;
+}
+
+.pc-marketplace .pc-marketplace-header h1 span {
+  color: #7544D8 !important;
+}
+
+.pc-marketplace .pc-marketplace-section-heading h2,
+.pc-marketplace .pc-marketplace-listing-heading h2,
+.pc-marketplace .pc-marketplace-create-heading h2 {
+  color: #211B35 !important;
+}
+
+.pc-marketplace p {
+  color: #646477;
+}
+
+.pc-marketplace .pc-marketplace-section-label,
+.pc-marketplace .pc-marketplace-breadcrumb {
+  color: #7544D8;
+}
+
+.pc-marketplace input,
+.pc-marketplace textarea,
+.pc-marketplace select {
+  color: #211B35 !important;
+  background-color: #FFFFFF;
+}
+
+.pc-marketplace input::placeholder,
+.pc-marketplace textarea::placeholder {
+  color: #9291A3 !important;
+  opacity: 1;
+}
+
+.pc-marketplace .pc-category-chip {
+  color: #514B62 !important;
+  background: #FFFFFF;
+}
+
+.pc-marketplace .pc-category-chip.active {
+  color: #FFFFFF !important;
+  background: #7544D8;
+}
+
+.pc-marketplace .pc-category-chip.active span {
+  color: #FFFFFF !important;
+}
+
+.pc-marketplace .pc-service-category {
+  color: #5E32BC !important;
+  background: #F2EDFF;
+}
+
+.pc-marketplace .pc-service-price {
+  color: #5E32BC !important;
+}
+
+.pc-marketplace .pc-service-description {
+  color: #646477 !important;
+}
+/* PACTCHAIN MARKETPLACE — SOFTER PREMIUM BACKGROUND */
+
+.pc-marketplace {
+  background: #F7F5FC !important;
+  color: #211B35 !important;
+}
+
+/* Main marketplace sections */
+.pc-marketplace .pc-marketplace-header,
+.pc-marketplace .pc-marketplace-section,
+.pc-marketplace .pc-marketplace-listing-heading,
+.pc-marketplace .pc-marketplace-create-heading {
+  background: transparent !important;
+}
+
+/* Service cards and panels */
+.pc-marketplace .pc-service-card,
+.pc-marketplace .pc-marketplace-create,
+.pc-marketplace .pc-marketplace-panel {
+  background: #FFFFFF !important;
+  border: 1px solid #EAE5F4 !important;
+  border-radius: 18px !important;
+  box-shadow: 0 5px 20px rgba(48, 30, 85, 0.045) !important;
+}
+
+/* Soft lavender search and filter areas */
+.pc-marketplace input,
+.pc-marketplace textarea,
+.pc-marketplace select {
+  background: #FBFAFE !important;
+  border: 1px solid #E5DFF0 !important;
+  border-radius: 10px !important;
+}
+
+/* Category filters */
+.pc-marketplace .pc-category-chip {
+  background: #F0ECF8 !important;
+  border: 1px solid #E8E1F3 !important;
+  color: #514B62 !important;
+}
+
+.pc-marketplace .pc-category-chip.active {
+  background: #7544D8 !important;
+  border-color: #7544D8 !important;
+  color: #FFFFFF !important;
+}
+
+/* Subtle section separation */
+.pc-marketplace .pc-marketplace-section {
+  border-color: #EAE5F4 !important;
+}
+
+/* Softer service category labels */
+.pc-marketplace .pc-service-category {
+  background: #F1ECFC !important;
+  color: #6039B5 !important;
+  border-radius: 20px !important;
+}
+
+/* Search field placeholder */
+.pc-marketplace input::placeholder,
+.pc-marketplace textarea::placeholder {
+  color: #9690A5 !important;
+}
+
+/* Hover effect for service cards */
+.pc-marketplace .pc-service-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.pc-marketplace .pc-service-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(48, 30, 85, 0.09) !important;
+}
+/* MARKETPLACE — DASHBOARD SPACING AND CONTAINER */
+
+.pc-marketplace {
+  background: #F7F5FC !important;
+  border: 1px solid #ECE6F5;
+  border-radius: 22px;
+  padding: 28px !important;
+  margin: 12px 0 24px;
+  min-height: calc(100vh - 150px);
+  box-shadow: 0 4px 18px rgba(39, 25, 70, 0.035);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+/* Give the marketplace content breathing room */
+.pc-marketplace > * {
+  max-width: 100%;
+}
+
+/* Slightly more space between major sections */
+.pc-marketplace .pc-marketplace-header {
+  margin-bottom: 32px;
+}
+
+.pc-marketplace .pc-marketplace-section {
+  margin-top: 28px;
+}
+
+/* Keep cards visually separated from the outer container */
+.pc-marketplace .pc-service-card,
+.pc-marketplace .pc-marketplace-create,
+.pc-marketplace .pc-marketplace-panel {
+  border-radius: 16px !important;
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+  .pc-marketplace {
+    padding: 22px !important;
+    border-radius: 18px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .pc-marketplace {
+    padding: 15px !important;
+    margin: 8px 0 18px;
+    border-radius: 14px;
+  }
+}

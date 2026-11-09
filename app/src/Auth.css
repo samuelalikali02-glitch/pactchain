@@ -1,0 +1,397 @@
+
+.pact-auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #f4f6fb;
+  box-sizing: border-box;
+}
+
+.pact-auth-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 36px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.06);
+  box-sizing: border-box;
+}
+
+.pact-auth-brand {
+  color: #172554;
+  font-size: 28px;
+  font-weight: 800;
+  text-align: center;
+  letter-spacing: -1px;
+}
+
+.pact-auth-tagline {
+  text-align: center;
+  color: #64748b;
+  margin: 8px 0 28px;
+  font-size: 14px;
+}
+
+.pact-auth-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 5px;
+  background: #f1f5f9;
+  border-radius: 10px;
+  margin-bottom: 28px;
+}
+
+.pact-auth-tabs button {
+  flex: 1;
+  padding: 11px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #64748b;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pact-auth-tabs button.active {
+  background: #fff;
+  color: #172554;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.pact-auth-card h2 {
+  color: #172554;
+  font-size: 24px;
+  margin: 0 0 8px;
+}
+
+.pact-auth-description {
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.5;
+  margin-bottom: 24px;
+}
+
+.pact-auth-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+
+.pact-auth-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pact-auth-card input {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  outline: none;
+  box-sizing: border-box;
+  font-size: 14px;
+}
+
+.pact-auth-card input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+/* Show / Hide password */
+
+.password-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.password-input-wrapper input {
+  padding-right: 85px;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px;
+  border: none;
+  background: transparent;
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.password-toggle:hover {
+  color: #1d4ed8;
+}
+
+.password-toggle:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.password-toggle svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.pact-auth-submit {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 8px;
+  background: #172554;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 5px;
+}
+
+.pact-auth-submit:hover {
+  background: #1e40af;
+}
+
+.pact-auth-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pact-auth-error,
+.pact-auth-message {
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.pact-auth-error {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.pact-auth-message {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.pact-auth-switch {
+  text-align: center;
+  color: #64748b;
+  font-size: 14px;
+  margin-top: 22px;
+}
+
+.pact-auth-switch button {
+  border: none;
+  background: none;
+  color: #2563eb;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pact-auth-footer {
+  border-top: 1px solid #e5e7eb;
+  padding-top: 18px;
+  margin-top: 24px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+/* Authentication session bar */
+
+.account-session-bar {
+  min-height: 54px;
+  padding: 10px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  background: #fff;
+  border-bottom: 1px solid #e5e7eb;
+  box-sizing: border-box;
+  color: #334155;
+  font-size: 13px;
+}
+
+.account-session-info {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.account-session-dot {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #16a34a;
+}
+
+.account-session-bar button {
+  padding: 8px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  color: #334155;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.account-session-bar button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Loading screen */
+
+.auth-loading-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #f4f6fb;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.auth-loading-card {
+  padding: 32px;
+  text-align: center;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+}
+
+.auth-loading-card h2 {
+  color: #172554;
+}
+
+.auth-loading-card p {
+  color: #64748b;
+}
+
+.auth-gate-error {
+  padding: 12px 18px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 14px;
+}
+
+/* Mobile responsiveness */
+
+@media (max-width: 520px) {
+  .pact-auth-card {
+    padding: 25px 20px;
+  }
+
+  .account-session-bar {
+    padding: 10px 14px;
+    font-size: 12px;
+  }
+}
+
+/* Forgot password link */
+
+.pact-auth-forgot {
+  display: block;
+  margin: 15px 0 0 auto;
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pact-auth-forgot:hover {
+  color: #1d4ed8;
+  text-decoration: underline;
+}
+
+/* Password reset form */
+
+.pact-auth-card .password-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.pact-auth-card .password-input-wrapper input {
+  padding-right: 85px;
+}
+
+.pact-auth-card .password-toggle {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px;
+  border: none;
+  background: transparent;
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pact-auth-card .password-toggle svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pact-auth-card .password-toggle:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Forgot password link */
+
+.pact-auth-forgot {
+  text-align: right;
+  margin: 12px 0 0;
+}
+
+.pact-auth-forgot button {
+  border: none;
+  background: transparent;
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pact-auth-forgot button:hover {
+  color: #1d4ed8;
+  text-decoration: underline;
+}
