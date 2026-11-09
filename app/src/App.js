@@ -23,12 +23,11 @@ const NETWORK_NAME = 'Ethereum Sepolia';
 const SEPOLIA_CHAIN_ID = 11155111;
 const SEPOLIA_RPC_URL = process.env.REACT_APP_SEPOLIA_RPC_URL;
 
-// Keep requests within the conservative 10-block range used by this
-// Alchemy Free configuration. The environment variable may lower this value,
-// but cannot raise it beyond 10 and trigger repeated rejected requests.
+// Use the configured range and adaptively reduce it when the RPC provider
+// rejects a request. Set this conservatively for the selected provider.
 const CONFIGURED_LOG_CHUNK_SIZE = Number(process.env.REACT_APP_SEPOLIA_MAX_LOG_RANGE || 10);
 const LOG_CHUNK_SIZE = Number.isFinite(CONFIGURED_LOG_CHUNK_SIZE)
-  ? Math.min(10, Math.max(1, Math.floor(CONFIGURED_LOG_CHUNK_SIZE)))
+  ? Math.max(1, Math.floor(CONFIGURED_LOG_CHUNK_SIZE))
   : 10;
 const MIN_LOG_CHUNK_SIZE = 1;
 
