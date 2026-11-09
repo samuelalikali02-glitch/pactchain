@@ -188,14 +188,12 @@ function readScanCache() {
     return {
       ...createEmptyScanCache(),
       ...parsed,
-      // Per-escrow historical caches are intentionally discarded. The shared
-      // stream below replaces them; factory checkpoints remain reusable.
-      escrowLogs: {},
-      escrowCheckpoints: {},
-      streamLogs: parsed.streamLogs || [],
-      streamCheckpoint: Number.isSafeInteger(Number(parsed.streamCheckpoint))
-        ? Number(parsed.streamCheckpoint)
-        : FACTORY_DEPLOYMENT_BLOCK - 1,
+      // Keep per-escrow checkpoints for the single-address scanner.
+      // Shared-stream data is not reused by this scanner.
+      escrowLogs: parsed.escrowLogs || {},
+      escrowCheckpoints: parsed.escrowCheckpoints || {},
+      streamLogs: [],
+      streamCheckpoint: FACTORY_DEPLOYMENT_BLOCK - 1,
       blockTimestamps: parsed.blockTimestamps || {}
     };
   } catch (error) {
@@ -490,37 +488,58 @@ async function queryEscrowEventsInChunks(
 ) {
   if (!escrowMetadata || escrowMetadata.size === 0) return [];
 
-  const entries = [...escrowMetadata.values()];
-  const addresses = [...new Set(entries.map(item => {
-    if (!item || !ethers.utils.isAddress(item.address)) {
-      throw new Error(`Invalid escrow address in factory history: ${String(item?.address || '')}`);
-    }
-    return ethers.utils.getAddress(item.address);
-  }))];
+  const entries = [...escrowMetadata.values()]
+    .filter(item => item && ethers.utils.isAddress(item.address))
+    .map(item => ({
+      ...item,
+      address: ethers.utils.getAddress(item.address),
+      blockNumber: Number(item.blockNumber)
+    }))
+    .sort((a, b) => a.blockNumber - b.blockNumber);
 
-  const creationBlocks = entries.map(item => Number(item.blockNumber));
-  if (creationBlocks.some(block => !Number.isSafeInteger(block) || block < 0)) {
+  if (entries.length !== escrowMetadata.size) {
+    throw new Error('Factory history contains an invalid escrow address.');
+  }
+
+  if (entries.some(item =>
+    !Number.isSafeInteger(item.blockNumber) || item.blockNumber < 0
+  )) {
     throw new Error('Factory history contains an invalid escrow creation block.');
   }
-  const earliestCreationBlock = creationBlocks.reduce(
-    (earliest, block) => Math.min(earliest, block),
-    Number.MAX_SAFE_INTEGER
-  );
 
-  // One shared log stream replaces a separate historical scan for every escrow.
-  // The address filter is restricted to factory-discovered V3 escrow contracts.
-  const topicKey = topics.map(topic => topic.toLowerCase()).sort().join(',');
-  return scanIncrementalLogs({
-    provider,
-    address: addresses,
-    topics: [topics],
-    fromBlock: earliestCreationBlock,
-    toBlock,
-    cacheType: 'stream',
-    cacheKey: `v3-escrow-events:${topicKey}`,
-    onProgress,
-    progressStage: 'Scanning escrow activity'
-  });
+  const allLogs = [];
+  const topicFilter = [topics];
+
+  // Scan each escrow separately. ethers v5 accepts one address string here;
+  // passing an array causes INVALID_ARGUMENT ("invalid address or ENS name").
+  // Each escrow has its own creation block and persistent checkpoint.
+  for (let index = 0; index < entries.length; index += 1) {
+    const escrow = entries[index];
+    const cacheKey = `${escrow.address.toLowerCase()}:${JSON.stringify(topicFilter)}`;
+
+    const logs = await scanIncrementalLogs({
+      provider,
+      address: escrow.address,
+      topics: topicFilter,
+      fromBlock: escrow.blockNumber,
+      toBlock,
+      cacheType: 'escrow',
+      cacheKey,
+      onProgress: progress => {
+        if (typeof onProgress === 'function') {
+          onProgress({
+            ...progress,
+            stage: `Scanning escrow activity (${index + 1}/${entries.length})`
+          });
+        }
+      },
+      progressStage: `Scanning escrow activity (${index + 1}/${entries.length})`
+    });
+
+    allLogs.push(...logs);
+  }
+
+  return mergeLogs([], allLogs);
 }
 
 // ==================================================
