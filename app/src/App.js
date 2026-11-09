@@ -8,29 +8,22 @@ import {
 import Profile from './Profile';
 import { supabase } from './supabaseClient';
 import './App.css';
-import Marketplace from './Marketplace';
+
 import FactoryV3Artifact from './artifacts/contracts/EscrowFactoryV3.sol/EscrowFactoryV3';
 import EscrowV3Artifact from './artifacts/contracts/EscrowV3.sol/EscrowV3';
 
 import EscrowCard from './Escrow';
 // ==================================================
-// NETWORK CONFIGURATION — SEPOLIA TESTNET
+// SEPOLIA NETWORK CONFIGURATION
 // ==================================================
-// PactChain's active frontend deployment is the existing V3 Sepolia
-// deployment. This frontend build intentionally targets Sepolia only.
 
-const NETWORK_NAME = 'Ethereum Sepolia';
+const SEPOLIA_RPC_URL =
+  process.env.REACT_APP_SEPOLIA_RPC_URL;
+
 const SEPOLIA_CHAIN_ID = 11155111;
-const SEPOLIA_RPC_URL = process.env.REACT_APP_SEPOLIA_RPC_URL;
 
-// Use the configured range and adaptively reduce it when the RPC provider
-// rejects a request. Set this conservatively for the selected provider.
-const CONFIGURED_LOG_CHUNK_SIZE = Number(process.env.REACT_APP_SEPOLIA_MAX_LOG_RANGE || 10);
-const LOG_CHUNK_SIZE = Number.isFinite(CONFIGURED_LOG_CHUNK_SIZE)
-  ? Math.max(1, Math.floor(CONFIGURED_LOG_CHUNK_SIZE))
-  : 10;
-const MIN_LOG_CHUNK_SIZE = 1;
-
+const LOG_CHUNK_SIZE = 2000;
+const MIN_LOG_CHUNK_SIZE = 100;
 const FACTORY_DEPLOYMENT_BLOCK = 12055904;
 
 const FACTORY_V3_ADDRESS =
@@ -40,7 +33,9 @@ const PACTCHAIN_ARBITER_ADDRESS = ethers.utils.getAddress(
   '0x183964F944622477BbFb7c89E5a1cD8Fe44B1bb1'
 );
 
-const ETHERSCAN_BASE_URL = 'https://sepolia.etherscan.io';
+const ETHERSCAN_BASE_URL =
+  'https://sepolia.etherscan.io';
+
 // ==================================================
 // NETWORK HELPERS
 // ==================================================
@@ -48,7 +43,7 @@ const ETHERSCAN_BASE_URL = 'https://sepolia.etherscan.io';
 function getSepoliaProvider() {
   if (!SEPOLIA_RPC_URL) {
     throw new Error(
-      'Sepolia RPC URL is missing. Add REACT_APP_SEPOLIA_RPC_URL to app/.env.'
+      'Sepolia RPC URL is missing. Check REACT_APP_SEPOLIA_RPC_URL in app/.env.'
     );
   }
 
@@ -58,14 +53,14 @@ function getSepoliaProvider() {
 }
 async function checkSepoliaNetwork(provider) {
   if (!provider) {
-    throw new Error('Ethereum Sepolia provider is unavailable.');
+    throw new Error('Sepolia provider is unavailable.');
   }
 
   const network = await provider.getNetwork();
 
   if (Number(network.chainId) !== SEPOLIA_CHAIN_ID) {
     throw new Error(
-      'Unable to connect to Ethereum Sepolia. Check REACT_APP_SEPOLIA_RPC_URL in app/.env.'
+      'Unable to connect to Ethereum Sepolia. Please check your RPC configuration.'
     );
   }
 
@@ -80,7 +75,7 @@ async function checkWalletNetwork(signer) {
 
   if (network.chainId !== SEPOLIA_CHAIN_ID) {
     throw new Error(
-   `Please switch your wallet network to ${NETWORK_NAME} (chain ID ${SEPOLIA_CHAIN_ID}).`
+      'Please switch your wallet network to Sepolia Testnet (chain ID 11155111).'
     );
   }
 
@@ -149,8 +144,8 @@ function delay(ms) {
 // A small persistent scan cache prevents every dashboard refresh from
 // replaying the complete Sepolia history. It is deliberately versioned so
 // future scanner changes can invalidate old cache data safely.
-const SCAN_CACHE_KEY = `pactchain:sepolia:${FACTORY_V3_ADDRESS.toLowerCase()}:event-cache:v4`;
-const SCAN_CACHE_VERSION = 4;
+const SCAN_CACHE_KEY = `pactchain:sepolia:${FACTORY_V3_ADDRESS.toLowerCase()}:event-cache:v3`;
+const SCAN_CACHE_VERSION = 3;
 const REORG_OVERLAP_BLOCKS = 5;
 const RPC_MIN_INTERVAL_MS = 120;
 const LIVE_SYNC_INTERVAL_MS = 12000;
@@ -165,8 +160,6 @@ function createEmptyScanCache() {
     factoryCheckpoint: FACTORY_DEPLOYMENT_BLOCK - 1,
     escrowLogs: {},
     escrowCheckpoints: {},
-    streamLogs: [],
-    streamCheckpoint: FACTORY_DEPLOYMENT_BLOCK - 1,
     blockTimestamps: {}
   };
 }
@@ -188,12 +181,8 @@ function readScanCache() {
     return {
       ...createEmptyScanCache(),
       ...parsed,
-      // Keep per-escrow checkpoints for the single-address scanner.
-      // Shared-stream data is not reused by this scanner.
       escrowLogs: parsed.escrowLogs || {},
       escrowCheckpoints: parsed.escrowCheckpoints || {},
-      streamLogs: [],
-      streamCheckpoint: FACTORY_DEPLOYMENT_BLOCK - 1,
       blockTimestamps: parsed.blockTimestamps || {}
     };
   } catch (error) {
@@ -235,7 +224,7 @@ function isRateLimitError(message) {
 }
 
 function isRangeLimitError(message) {
-  return /block range|range limit|too many results|query returned more|response size|result set too large|eth_getlogs.*limit/.test(message);
+  return /block range|range limit|too many results|query returned more|limit exceeded|response size/.test(message);
 }
 
 function isPrunedHistoryError(message) {
@@ -261,24 +250,20 @@ async function scanIncrementalLogs({
   fromBlock,
   toBlock,
   cacheType,
-  cacheKey,
-  onProgress,
-  progressStage = 'Scanning blockchain events'
+  cacheKey
 }) {
   if (toBlock < fromBlock) return [];
 
-  const checkpointMap = cacheType === 'escrow'
-    ? scanCache.escrowCheckpoints
-    : null;
-  const logMap = cacheType === 'escrow'
-    ? scanCache.escrowLogs
-    : null;
+  const checkpointMap = cacheType === 'factory'
+    ? null
+    : scanCache.escrowCheckpoints;
+  const logMap = cacheType === 'factory'
+    ? null
+    : scanCache.escrowLogs;
 
   const checkpoint = cacheType === 'factory'
     ? Number(scanCache.factoryCheckpoint)
-    : cacheType === 'stream'
-      ? Number(scanCache.streamCheckpoint ?? (fromBlock - 1))
-      : Number(checkpointMap[cacheKey] ?? (fromBlock - 1));
+    : Number(checkpointMap[cacheKey] ?? (fromBlock - 1));
 
   // Re-read a small tail to account for short chain reorganizations.
   const scanFrom = Math.max(fromBlock, checkpoint >= fromBlock
@@ -286,65 +271,35 @@ async function scanIncrementalLogs({
     : fromBlock);
 
   if (scanFrom > toBlock) {
-    if (typeof onProgress === 'function') {
-      onProgress({
-        stage: progressStage,
-        currentBlock: toBlock,
-        targetBlock: toBlock,
-        scannedBlocks: 1,
-        totalBlocks: 1,
-        percent: 100
-      });
-    }
     return cacheType === 'factory'
       ? scanCache.factoryLogs
-      : cacheType === 'stream'
-        ? scanCache.streamLogs
-        : (logMap[cacheKey] || []);
+      : (logMap[cacheKey] || []);
   }
 
   const previousLogs = cacheType === 'factory'
     ? scanCache.factoryLogs
-    : cacheType === 'stream'
-      ? scanCache.streamLogs
-      : (logMap[cacheKey] || []);
+    : (logMap[cacheKey] || []);
 
   // Replace cached logs in the re-scanned range rather than retaining events
   // from a possible short reorganization.
   let workingLogs = previousLogs.filter(log => Number(log.blockNumber) < scanFrom);
   let chunkSize = LOG_CHUNK_SIZE;
-  let successfulChunksSincePersist = 0;
-  const CACHE_PERSIST_INTERVAL_CHUNKS = 25;
-  const totalBlocks = Math.max(1, toBlock - scanFrom + 1);
-
-  if (typeof onProgress === 'function') {
-    onProgress({
-      stage: progressStage,
-      currentBlock: scanFrom - 1,
-      targetBlock: toBlock,
-      scannedBlocks: 0,
-      totalBlocks,
-      percent: 0
-    });
-  }
-
   let cursor = scanFrom;
+
   while (cursor <= toBlock) {
     let endBlock = Math.min(cursor + chunkSize - 1, toBlock);
     let attempt = 0;
     let completed = false;
 
     while (!completed) {
-  try {
-    await waitForScannerRpcSlot();
-
-
-   const logs = await provider.getLogs({
-  address,
-  fromBlock: cursor,
-  toBlock: endBlock,
-  topics
-});
+      try {
+        await waitForScannerRpcSlot();
+        const logs = await provider.getLogs({
+          address,
+          fromBlock: cursor,
+          toBlock: endBlock,
+          topics
+        });
 
         workingLogs = mergeLogs(workingLogs, logs);
         completed = true;
@@ -352,61 +307,22 @@ async function scanIncrementalLogs({
         if (cacheType === 'factory') {
           scanCache.factoryLogs = workingLogs;
           scanCache.factoryCheckpoint = endBlock;
-        } else if (cacheType === 'stream') {
-          scanCache.streamLogs = workingLogs;
-          scanCache.streamCheckpoint = endBlock;
         } else {
           scanCache.escrowLogs[cacheKey] = workingLogs;
           scanCache.escrowCheckpoints[cacheKey] = endBlock;
         }
-        successfulChunksSincePersist += 1;
-        if (successfulChunksSincePersist >= CACHE_PERSIST_INTERVAL_CHUNKS) {
-          persistScanCache();
-          successfulChunksSincePersist = 0;
-        }
-
-        if (typeof onProgress === 'function') {
-          const scannedBlocks = Math.min(
-            totalBlocks,
-            Math.max(0, endBlock - scanFrom + 1)
-          );
-          onProgress({
-            stage: progressStage,
-            currentBlock: endBlock,
-            targetBlock: toBlock,
-            scannedBlocks,
-            totalBlocks,
-            percent: Math.min(100, Math.floor((scannedBlocks / totalBlocks) * 100))
-          });
-        }
+        persistScanCache();
       } catch (error) {
         const message = getRpcErrorMessage(error);
 
         if (isPrunedHistoryError(message)) {
-          persistScanCache();
           throw new Error(
             'The configured Sepolia RPC cannot serve this historical log range (pruned history). Use an archive-capable Sepolia RPC endpoint in app/.env.'
           );
         }
 
-        if (isRangeLimitError(message)) {
-          if (chunkSize <= MIN_LOG_CHUNK_SIZE) {
-            persistScanCache();
-            throw new Error(
-              `The Sepolia RPC rejected even a ${MIN_LOG_CHUNK_SIZE}-block log request at block ${cursor}. The provider may impose a response-size or address-filter limit; use another RPC endpoint or split the address query.`
-            );
-          }
-
-          const previousChunkSize = chunkSize;
-          const advertisedLimit = message.match(/(?:up to|max(?:imum)?(?: of)?)[^0-9]*(\d+)[^0-9]*block/i);
-          const suggestedSize = advertisedLimit
-            ? Number(advertisedLimit[1])
-            : Math.floor(chunkSize / 2);
-          chunkSize = Math.max(
-            MIN_LOG_CHUNK_SIZE,
-            Math.min(previousChunkSize - 1, suggestedSize)
-          );
-          console.warn(`PactChain RPC range limit: reducing log chunk from ${previousChunkSize} to ${chunkSize} blocks.`);
+        if (isRangeLimitError(message) && chunkSize > MIN_LOG_CHUNK_SIZE) {
+          chunkSize = Math.max(MIN_LOG_CHUNK_SIZE, Math.floor(chunkSize / 2));
           endBlock = Math.min(cursor + chunkSize - 1, toBlock);
           attempt = 0;
           continue;
@@ -414,7 +330,6 @@ async function scanIncrementalLogs({
 
         attempt += 1;
         if (attempt > 4) {
-          persistScanCache();
           throw new Error(
             `Sepolia log scan failed for ${address} at blocks ${cursor}-${endBlock}: ${error.message || 'RPC request failed'}`
           );
@@ -429,10 +344,9 @@ async function scanIncrementalLogs({
     }
 
     cursor = endBlock + 1;
+    if (cursor <= toBlock) await delay(250);
   }
 
-  // Flush the final partial batch and guarantee the completed checkpoint is saved.
-  persistScanCache();
   return workingLogs;
 }
 
@@ -440,8 +354,7 @@ async function queryFilterInChunks(
   contract,
   filter,
   fromBlock = 0,
-  toBlock = null,
-  options = {}
+  toBlock = null
 ) {
   const provider = contract.provider;
   const requestedEnd = toBlock === null
@@ -461,9 +374,7 @@ async function queryFilterInChunks(
     cacheType: address.toLowerCase() === FACTORY_V3_ADDRESS.toLowerCase()
       ? 'factory'
       : 'escrow',
-    cacheKey,
-    onProgress: options.onProgress,
-    progressStage: options.progressStage || 'Scanning blockchain events'
+    cacheKey
   });
 
   return logs
@@ -483,63 +394,48 @@ async function queryEscrowEventsInChunks(
   provider,
   escrowMetadata,
   topics,
-  toBlock,
-  onProgress
+  toBlock
 ) {
-  if (!escrowMetadata || escrowMetadata.size === 0) return [];
-
-  const entries = [...escrowMetadata.values()]
-    .filter(item => item && ethers.utils.isAddress(item.address))
-    .map(item => ({
-      ...item,
-      address: ethers.utils.getAddress(item.address),
-      blockNumber: Number(item.blockNumber)
-    }))
-    .sort((a, b) => a.blockNumber - b.blockNumber);
-
-  if (entries.length !== escrowMetadata.size) {
-    throw new Error('Factory history contains an invalid escrow address.');
-  }
-
-  if (entries.some(item =>
-    !Number.isSafeInteger(item.blockNumber) || item.blockNumber < 0
-  )) {
-    throw new Error('Factory history contains an invalid escrow creation block.');
-  }
-
   const allLogs = [];
-  const topicFilter = [topics];
+  if (!escrowMetadata || escrowMetadata.size === 0) return allLogs;
 
-  // Scan each escrow separately. ethers v5 accepts one address string here;
-  // passing an array causes INVALID_ARGUMENT ("invalid address or ENS name").
-  // Each escrow has its own creation block and persistent checkpoint.
-  for (let index = 0; index < entries.length; index += 1) {
-    const escrow = entries[index];
-    const cacheKey = `${escrow.address.toLowerCase()}:${JSON.stringify(topicFilter)}`;
+  const entries = [...escrowMetadata.values()];
+  let nextIndex = 0;
+  const workerCount = Math.min(4, entries.length);
 
-    const logs = await scanIncrementalLogs({
-      provider,
-      address: escrow.address,
-      topics: topicFilter,
-      fromBlock: escrow.blockNumber,
-      toBlock,
-      cacheType: 'escrow',
-      cacheKey,
-      onProgress: progress => {
-        if (typeof onProgress === 'function') {
-          onProgress({
-            ...progress,
-            stage: `Scanning escrow activity (${index + 1}/${entries.length})`
-          });
-        }
-      },
-      progressStage: `Scanning escrow activity (${index + 1}/${entries.length})`
-    });
+  // Scan independent escrow contracts concurrently. The shared RPC slot
+  // limiter and retry/backoff logic still protect Alchemy from bursts.
+  async function worker() {
+    while (true) {
+      const index = nextIndex++;
+      if (index >= entries.length) return;
+      const metadata = entries[index];
+      const address = metadata.address;
+      if (typeof address !== 'string' || !ethers.utils.isAddress(address)) {
+        throw new Error(`Invalid escrow address: ${JSON.stringify(address)}`);
+      }
 
-    allLogs.push(...logs);
+      const escrowAddress = ethers.utils.getAddress(address);
+      const startBlock = Number(metadata.blockNumber);
+      if (!Number.isSafeInteger(startBlock) || startBlock < 0) {
+        throw new Error(`Invalid creation block for escrow ${escrowAddress}`);
+      }
+
+      const logs = await scanIncrementalLogs({
+        provider,
+        address: escrowAddress,
+        topics: [topics],
+        fromBlock: startBlock,
+        toBlock,
+        cacheType: 'escrow',
+        cacheKey: escrowAddress.toLowerCase()
+      });
+      allLogs.push(...logs);
+    }
   }
 
-  return mergeLogs([], allLogs);
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
+  return allLogs;
 }
 
 // ==================================================
@@ -694,19 +590,12 @@ function discoverWalletProviders() {
 // COMBINED ESCROW + TRANSACTION HISTORY DISCOVERY
 // ==================================================
 
-async function discoverBlockchainData(onProgress) {
-  onProgress?.({ stage: 'Connecting to Ethereum Sepolia', percent: 0 });
+async function discoverBlockchainData() {
   const provider = getSepoliaProvider();
 
   await checkSepoliaNetwork(provider);
 
   const latestBlock = await provider.getBlockNumber();
-  onProgress?.({
-    stage: 'Preparing blockchain scan',
-    percent: 0,
-    currentBlock: FACTORY_DEPLOYMENT_BLOCK,
-    targetBlock: latestBlock
-  });
 
   const factory = new ethers.Contract(
     FACTORY_V3_ADDRESS,
@@ -719,11 +608,7 @@ async function discoverBlockchainData(onProgress) {
     factory,
     factory.filters.EscrowCreated(),
     FACTORY_DEPLOYMENT_BLOCK,
-    latestBlock,
-    {
-      onProgress,
-      progressStage: 'Discovering escrow deployments'
-    }
+    latestBlock
   );
 
   // 2. Build a lookup of escrow metadata.
@@ -745,7 +630,7 @@ async function discoverBlockchainData(onProgress) {
     });
   }
 
-
+ 
   // 3. Prepare the three event topics.
   const escrowInterface = new ethers.utils.Interface(
     EscrowV3Artifact.abi
@@ -764,16 +649,15 @@ async function discoverBlockchainData(onProgress) {
 
   const eventTopics = Object.keys(eventTypes);
 
-  // 4. Read all discovered escrow activity through one shared event stream.
-  let escrowLogs = [];
+ // 4. Scan each escrow from its own creation block.
+let escrowLogs = [];
 
 if (escrowMetadata.size > 0) {
   escrowLogs = await queryEscrowEventsInChunks(
     provider,
     escrowMetadata,
     eventTopics,
-    latestBlock,
-    onProgress
+    latestBlock
   );
 }
 
@@ -827,32 +711,71 @@ if (escrowMetadata.size > 0) {
     });
   }
 
-  onProgress?.({
-    stage: 'Preparing transaction history and timestamps',
-    percent: 0,
-    currentBlock: latestBlock,
-    targetBlock: latestBlock
+  // 6. Read escrow state with bounded concurrency. The previous version
+  // queried every escrow serially and inserted several fixed delays, which
+  // made the dashboard increasingly slow as users created more escrows.
+  async function mapWithConcurrency(items, limit, worker) {
+    const results = new Array(items.length);
+    let nextIndex = 0;
+
+    async function runWorker() {
+      while (true) {
+        const index = nextIndex++;
+        if (index >= items.length) return;
+        results[index] = await worker(items[index], index);
+      }
+    }
+
+    const workerCount = Math.min(Math.max(1, limit), items.length);
+    await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+    return results;
+  }
+
+  const escrowEntries = [...escrowMetadata.values()];
+  const escrows = await mapWithConcurrency(escrowEntries, 3, async metadata => {
+    const escrow = new ethers.Contract(
+      metadata.address,
+      EscrowV3Artifact.abi,
+      provider
+    );
+
+    // Keep each escrow's reads together while limiting the number of
+    // escrows queried at once to avoid overwhelming public RPC endpoints.
+    const [isApproved, refundRequested, isRefunded, balance] = await Promise.all([
+      escrow.isApproved(),
+      escrow.refundRequested(),
+      escrow.isRefunded(),
+      provider.getBalance(metadata.address)
+    ]);
+
+    return {
+      address: metadata.address,
+      depositor: metadata.depositor,
+      arbiter: metadata.arbiter,
+      beneficiary: metadata.beneficiary,
+      value: metadata.amount,
+      balance: balance.toString(),
+      isApproved,
+      refundRequested,
+      isRefunded,
+      version: 'V3',
+      networkAvailable: true,
+      createdBlockNumber: metadata.blockNumber,
+      createdLogIndex: metadata.logIndex
+    };
   });
 
-  // 6. Fetch and cache block timestamps BEFORE constructing escrows.
-  // This ensures both escrow cards and transaction history have accurate
-  // blockchain timestamps.
-
+  // 7. Fetch uncached block timestamps in small parallel batches. Cached
+  // timestamps are reused across refreshes, so only new activity needs RPC.
   const uniqueBlockNumbers = [
     ...new Set(historyItems.map(item => item.blockNumber))
   ];
-
   const blockCache = new Map();
   const missingBlockNumbers = [];
 
   for (const blockNumber of uniqueBlockNumbers) {
-    const cachedTimestamp =
-      scanCache.blockTimestamps?.[String(blockNumber)];
-
-    if (
-      Number.isFinite(Number(cachedTimestamp)) &&
-      Number(cachedTimestamp) > 0
-    ) {
+    const cachedTimestamp = scanCache.blockTimestamps?.[String(blockNumber)];
+    if (Number.isFinite(Number(cachedTimestamp)) && Number(cachedTimestamp) > 0) {
       blockCache.set(blockNumber, {
         number: blockNumber,
         timestamp: Number(cachedTimestamp)
@@ -862,158 +785,37 @@ if (escrowMetadata.size > 0) {
     }
   }
 
-  onProgress?.({
-    stage: 'Loading transaction timestamps',
-    percent: 0,
-    currentBlock: latestBlock,
-    targetBlock: latestBlock
-  });
-
   const fetchedBlocks = await mapWithConcurrency(
     missingBlockNumbers,
     4,
     async blockNumber => {
       const block = await provider.getBlock(blockNumber);
-
       if (block?.timestamp) {
-        scanCache.blockTimestamps =
-          scanCache.blockTimestamps || {};
-
-        scanCache.blockTimestamps[String(blockNumber)] =
-          block.timestamp;
+        scanCache.blockTimestamps = scanCache.blockTimestamps || {};
+        scanCache.blockTimestamps[String(blockNumber)] = block.timestamp;
       }
-
       return [blockNumber, block];
-    },
-    (completed, total) => onProgress?.({
-      stage: 'Loading transaction timestamps',
-      percent: total === 0 ? 100 : Math.floor((completed / total) * 100),
-      currentBlock: latestBlock,
-      targetBlock: latestBlock
-    })
+    }
   );
 
   for (const [blockNumber, block] of fetchedBlocks) {
     blockCache.set(blockNumber, block);
   }
-
-  if (fetchedBlocks.length > 0) {
-    persistScanCache();
-  }
-
-  onProgress?.({
-    stage: 'Loading escrow contract states',
-    percent: 0,
-    currentBlock: latestBlock,
-    targetBlock: latestBlock
-  });
-
-  // 7. Read escrow state with bounded concurrency.
-  async function mapWithConcurrency(items, limit, worker, onItemComplete) {
-    const results = new Array(items.length);
-    let nextIndex = 0;
-    let completedCount = 0;
-
-    if (items.length === 0) {
-      onItemComplete?.(0, 0);
-      return results;
-    }
-
-    async function runWorker() {
-      while (true) {
-        const index = nextIndex++;
-
-        if (index >= items.length) return;
-
-        results[index] = await worker(items[index], index);
-        completedCount += 1;
-        onItemComplete?.(completedCount, items.length);
-      }
-    }
-
-    const workerCount = Math.min(
-      Math.max(1, limit),
-      items.length
-    );
-
-    await Promise.all(
-      Array.from({ length: workerCount }, () => runWorker())
-    );
-
-    return results;
-  }
-
-  const escrowEntries = [...escrowMetadata.values()];
-
-  const escrows = await mapWithConcurrency(
-    escrowEntries,
-    3,
-    async metadata => {
-      const escrow = new ethers.Contract(
-        metadata.address,
-        EscrowV3Artifact.abi,
-        provider
-      );
-
-      const [
-        isApproved,
-        refundRequested,
-        isRefunded,
-        balance
-      ] = await Promise.all([
-        escrow.isApproved(),
-        escrow.refundRequested(),
-        escrow.isRefunded(),
-        provider.getBalance(metadata.address)
-      ]);
-
-      const createdBlock = blockCache.get(metadata.blockNumber);
-
-      return {
-        address: metadata.address,
-        depositor: metadata.depositor,
-        arbiter: metadata.arbiter,
-        beneficiary: metadata.beneficiary,
-        value: metadata.amount,
-        balance: balance.toString(),
-        isApproved,
-        refundRequested,
-        isRefunded,
-        version: 'V3',
-        networkAvailable: true,
-        createdBlockNumber: metadata.blockNumber,
-        createdLogIndex: metadata.logIndex,
-        createdTimestamp: createdBlock?.timestamp || null
-      };
-    },
-    (completed, total) => onProgress?.({
-      stage: 'Loading escrow contract states',
-      percent: total === 0 ? 100 : Math.floor((completed / total) * 100),
-      currentBlock: latestBlock,
-      targetBlock: latestBlock
-    })
-  );
+  if (fetchedBlocks.length > 0) persistScanCache();
 
   // 8. Format transaction history.
   const completeHistory = historyItems.map(item => {
     const block = blockCache.get(item.blockNumber);
 
-    const timestamp = block?.timestamp || null;
+    const timestamp = block
+      ? block.timestamp
+      : null;
 
     return {
       ...item,
       timestamp,
       date: timestamp
-        ? new Date(timestamp * 1000).toLocaleString('en-GB', {
-            day: '2-digit',
-            month: 'long',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            hour12: false,
-            timeZone: 'Africa/Lagos'
-          })
+        ? new Date(timestamp * 1000).toLocaleString()
         : 'Timestamp unavailable',
       amountETH: item.amount
         ? ethers.utils.formatEther(item.amount)
@@ -1026,13 +828,6 @@ if (escrowMetadata.size > 0) {
       b.blockNumber - a.blockNumber ||
       b.logIndex - a.logIndex
   );
-  
-  onProgress?.({
-    stage: 'Blockchain data synchronised',
-    percent: 100,
-    currentBlock: latestBlock,
-    targetBlock: latestBlock
-  });
 
   return {
     escrows,
@@ -1040,125 +835,14 @@ if (escrowMetadata.size > 0) {
   };
 }
 // ==================================================
-// DATE AND TIME HELPERS (NIGERIA / WAT)
-// ==================================================
-
-function formatWATDateTime(timestamp) {
-  if (!timestamp) return 'Timestamp unavailable';
-
-  return new Date(timestamp * 1000).toLocaleString('en-GB', {
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-    timeZone: 'Africa/Lagos'
-  });
-}
-
-function getWATDateKey(timestamp) {
-  if (!timestamp) return null;
-
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Africa/Lagos',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  }).formatToParts(new Date(timestamp * 1000));
-
-  const year = parts.find(part => part.type === 'year').value;
-  const month = parts.find(part => part.type === 'month').value;
-  const day = parts.find(part => part.type === 'day').value;
-
-  return `${year}-${month}-${day}`;
-}
-
-function matchesDateFilter(timestamp, filter, dateFrom, dateTo) {
-  if (filter === 'all') return true;
-
-  const dateKey = getWATDateKey(timestamp);
-
-  if (!dateKey) return false;
-
-  if (filter === 'today') {
-    const today = getWATDateKey(Date.now() / 1000);
-    return dateKey === today;
-  }
-
-  if (filter === 'month') {
-    const today = getWATDateKey(Date.now() / 1000);
-    return dateKey.slice(0, 7) === today.slice(0, 7);
-  }
-
-  if (filter === 'year') {
-    const today = getWATDateKey(Date.now() / 1000);
-    return dateKey.slice(0, 4) === today.slice(0, 4);
-  }
-
-  if (filter === 'custom') {
-    if (dateFrom && dateKey < dateFrom) return false;
-    if (dateTo && dateKey > dateTo) return false;
-    return true;
-  }
-
-  return true;
-}
-
-// ==================================================
 // TRANSACTION HISTORY
 // ==================================================
-
 
 function TransactionHistory({
   history,
   loading,
   onRefresh
 }) {
-  const [transactionSearch, setTransactionSearch] = useState('');
-  const [transactionDateFilter, setTransactionDateFilter] = useState('all');
-  const [transactionDateFrom, setTransactionDateFrom] = useState('');
-  const [transactionDateTo, setTransactionDateTo] = useState('');
-
-  const filteredHistory = history.filter((item) => {
-    const query = transactionSearch.trim().toLowerCase();
-
-    if (query) {
-      const searchableFields = [
-        item.type,
-        item.version,
-        item.address,
-        item.depositor,
-        item.beneficiary,
-        item.arbiter,
-        item.transactionHash,
-        item.blockNumber,
-        item.amountETH
-      ];
-
-      const matchesSearch = searchableFields.some((field) =>
-        String(field ?? '').toLowerCase().includes(query)
-      );
-
-      if (!matchesSearch) return false;
-    }
-
-    return matchesDateFilter(
-      item.timestamp,
-      transactionDateFilter,
-      transactionDateFrom,
-      transactionDateTo
-    );
-  });
-
-  const clearTransactionFilters = () => {
-    setTransactionSearch('');
-    setTransactionDateFilter('all');
-    setTransactionDateFrom('');
-    setTransactionDateTo('');
-  };
-
   return (
     <section className="history-section">
       <div className="history-header-row">
@@ -1186,93 +870,6 @@ function TransactionHistory({
           </summary>
 
           <div className="history-content">
-            <div className="transaction-filter-controls">
-              <div className="transaction-search-group">
-                <label htmlFor="transaction-search">
-                  Search Transactions
-                </label>
-
-                <input
-                  id="transaction-search"
-                  type="text"
-                  placeholder="Search hash, address, event, block or amount..."
-                  value={transactionSearch}
-                  onChange={(event) =>
-                    setTransactionSearch(event.target.value)
-                  }
-                />
-              </div>
-
-              <div>
-                <label htmlFor="transaction-date-filter">
-                  Date Range
-                </label>
-
-                <select
-                  id="transaction-date-filter"
-                  value={transactionDateFilter}
-                  onChange={(event) =>
-                    setTransactionDateFilter(event.target.value)
-                  }
-                >
-                  <option value="all">All Time</option>
-                  <option value="today">Today</option>
-                  <option value="month">This Month</option>
-                  <option value="year">This Year</option>
-                  <option value="custom">Custom Date Range</option>
-                </select>
-              </div>
-
-              {transactionDateFilter === 'custom' && (
-                <>
-                  <div>
-                    <label htmlFor="transaction-date-from">
-                      From
-                    </label>
-
-                    <input
-                      id="transaction-date-from"
-                      type="date"
-                      value={transactionDateFrom}
-                      onChange={(event) =>
-                        setTransactionDateFrom(event.target.value)
-                      }
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="transaction-date-to">
-                      To
-                    </label>
-
-                    <input
-                      id="transaction-date-to"
-                      type="date"
-                      value={transactionDateTo}
-                      min={transactionDateFrom || undefined}
-                      onChange={(event) =>
-                        setTransactionDateTo(event.target.value)
-                      }
-                    />
-                  </div>
-                </>
-              )}
-
-              <div className="transaction-filter-actions">
-                <span>
-                  Showing {filteredHistory.length} of {history.length} transactions
-                </span>
-
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={clearTransactionFilters}
-                >
-                  Clear Filters
-                </button>
-              </div>
-            </div>
-
             {loading && history.length === 0 && (
               <p>Loading transaction history...</p>
             )}
@@ -1281,11 +878,7 @@ function TransactionHistory({
               <p>No transactions found yet.</p>
             )}
 
-            {filteredHistory.length === 0 && history.length > 0 && (
-              <p>No transactions match your search or date filters.</p>
-            )}
-
-            {filteredHistory.map((item) => (
+            {history.map((item) => (
               <article
                 className="history-item"
                 key={`${item.transactionHash}-${item.logIndex}`}
@@ -1370,7 +963,6 @@ function TransactionHistory({
   );
 }
 
-
 // ==================================================
 // MAIN APP
 // ==================================================
@@ -1391,16 +983,12 @@ function App() {
   const [showWalletModal, setShowWalletModal] = useState(false);
 
   const [activeSection, setActiveSection] = useState('overview');
-// ESCROW CONTRACT FILTERS
-const [escrowView, setEscrowView] = useState('all');
-const [statusFilter, setStatusFilter] = useState('all');
-const [searchQuery, setSearchQuery] = useState('');
-const [sortOrder, setSortOrder] = useState('newest');
 
-const [roleFilter, setRoleFilter] = useState('all');
-const [escrowDateFilter, setEscrowDateFilter] = useState('all');
-const [escrowDateFrom, setEscrowDateFrom] = useState('');
-const [escrowDateTo, setEscrowDateTo] = useState('');
+  // ESCROW CONTRACT FILTERS
+  const [escrowView, setEscrowView] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortOrder, setSortOrder] = useState('newest');
 
   const [walletError, setWalletError] = useState('');
   const [historyError, setHistoryError] = useState('');
@@ -1408,12 +996,6 @@ const [escrowDateTo, setEscrowDateTo] = useState('');
   const [loading, setLoading] = useState(false);
   const [loadingContracts, setLoadingContracts] = useState(true);
   const [loadingHistory, setLoadingHistory] = useState(false);
-  const [scanProgress, setScanProgress] = useState({
-    stage: 'Connecting to Sepolia',
-    percent: 0,
-    currentBlock: null,
-    targetBlock: null
-  });
   const [connectingWallet, setConnectingWallet] = useState(false);
 
   const walletProviderRef = useRef(null);
@@ -1528,126 +1110,75 @@ const myReceivedEscrows = myEscrows.filter(
   // ESCROW CONTRACT FILTERING AND SORTING
   // ==================================================
 
- const filteredEscrows = escrows
-  .filter((escrow) => {
-    // 1. Agreement view: All or Mine
-    if (escrowView === 'mine') {
-      if (!normalizedAccount) return false;
+  const filteredEscrows = escrows
+    .filter((escrow) => {
+      if (escrowView === 'mine') {
+        if (!normalizedAccount) {
+          return false;
+        }
 
-      const depositor = (escrow.depositor || '').toLowerCase();
-      const beneficiary = (escrow.beneficiary || '').toLowerCase();
+        const depositor = (escrow.depositor || '').toLowerCase();
+        const beneficiary = (escrow.beneficiary || '').toLowerCase();
+
+        if (
+          depositor !== normalizedAccount &&
+          beneficiary !== normalizedAccount
+        ) {
+          return false;
+        }
+      }
+
+      let escrowStatus = 'active';
+
+      if (escrow.isRefunded) {
+        escrowStatus = 'refunded';
+      } else if (escrow.isApproved) {
+        escrowStatus = 'released';
+      } else if (escrow.refundRequested) {
+        escrowStatus = 'refund-requested';
+      }
 
       if (
-        depositor !== normalizedAccount &&
-        beneficiary !== normalizedAccount
+        statusFilter !== 'all' &&
+        statusFilter !== escrowStatus
       ) {
         return false;
       }
-    }
-    // 2. Role filter
-   if (roleFilter !== 'all') {
-  if (!normalizedAccount) return false;
 
-  let roleAddress = '';
+      const query = searchQuery.trim().toLowerCase();
 
-  if (roleFilter === 'depositor') {
-    roleAddress = escrow.depositor || '';
-  } else if (roleFilter === 'beneficiary') {
-    roleAddress = escrow.beneficiary || '';
-  } else if (roleFilter === 'arbiter') {
-    roleAddress = escrow.arbiter || '';
-  }
+      if (query) {
+        const searchableFields = [
+          escrow.address,
+          escrow.depositor,
+          escrow.beneficiary,
+          escrow.arbiter
+        ];
 
-  if (
-    roleAddress.trim().toLowerCase() !==
-    normalizedAccount.trim().toLowerCase()
-  ) {
-    return false;
-  }
-}
-    // 3. Status filter
-    let escrowStatus = 'active';
+        const matches = searchableFields.some((field) =>
+          (field || '').toLowerCase().includes(query)
+        );
 
-    if (escrow.isRefunded) {
-      escrowStatus = 'refunded';
-    } else if (escrow.isApproved) {
-      escrowStatus = 'released';
-    } else if (escrow.refundRequested) {
-      escrowStatus = 'refund-requested';
-    }
-
-    if (
-      statusFilter !== 'all' &&
-      statusFilter !== escrowStatus
-    ) {
-      return false;
-    }
-
-    // 4. Creation date filter
-    if (
-      !matchesDateFilter(
-        escrow.createdTimestamp,
-        escrowDateFilter,
-        escrowDateFrom,
-        escrowDateTo
-      )
-    ) {
-      return false;
-    }
-
-    // 5. Search filter
-    const query = searchQuery.trim().toLowerCase();
-
-    if (query) {
-      const searchableFields = [
-        escrow.address,
-        escrow.depositor,
-        escrow.beneficiary,
-        escrow.arbiter,
-        escrow.createdBlockNumber,
-        escrow.value
-      ];
-
-      const matches = searchableFields.some((field) =>
-        String(field ?? '').toLowerCase().includes(query)
-      );
-
-      if (!matches) return false;
-    }
-
-    return true;
-  })
-  .sort((a, b) => {
-    // 6. Amount sorting
-    if (
-      sortOrder === 'amount-high' ||
-      sortOrder === 'amount-low'
-    ) {
-      const amountA = ethers.BigNumber.from(a.value || '0');
-      const amountB = ethers.BigNumber.from(b.value || '0');
-
-      if (amountA.eq(amountB)) return 0;
-
-      if (sortOrder === 'amount-high') {
-        return amountA.gt(amountB) ? -1 : 1;
+        if (!matches) {
+          return false;
+        }
       }
 
-      return amountA.lt(amountB) ? -1 : 1;
-    }
+      return true;
+    })
+    .sort((a, b) => {
+      const blockA = Number(a.createdBlockNumber || 0);
+      const blockB = Number(b.createdBlockNumber || 0);
 
-    // 7. Newest / oldest sorting
-    const blockA = Number(a.createdBlockNumber || 0);
-    const blockB = Number(b.createdBlockNumber || 0);
+      const logA = Number(a.createdLogIndex || 0);
+      const logB = Number(b.createdLogIndex || 0);
 
-    const logA = Number(a.createdLogIndex || 0);
-    const logB = Number(b.createdLogIndex || 0);
+      const comparison = blockA - blockB || logA - logB;
 
-    const comparison = blockA - blockB || logA - logB;
-
-    return sortOrder === 'newest'
-      ? -comparison
-      : comparison;
-  });
+      return sortOrder === 'newest'
+        ? -comparison
+        : comparison;
+    });
 
   // ==================================================
   // INITIAL WALLET DISCOVERY
@@ -1856,7 +1387,7 @@ const myReceivedEscrows = myEscrows.filter(
           setSigner(null);
 
           setWalletError(
-            'Your wallet is not connected to Ethereum Sepolia. Switch to Sepolia Testnet (chain ID 11155111) to use PactChain.'
+            'Your wallet is not connected to Sepolia. Switch to Sepolia Testnet (chain ID 11155111) to use PactChain.'
           );
         } else {
           setSigner(web3Provider.getSigner(selectedAccount));
@@ -1898,7 +1429,7 @@ const myReceivedEscrows = myEscrows.filter(
         setSigner(null);
 
         setWalletError(
-          'Wallet connected, but it is not on Ethereum Sepolia. Switch to Sepolia Testnet (chain ID 11155111) before creating or managing escrows.'
+          'Wallet connected, but it is not on Sepolia. Switch to Sepolia Testnet (chain ID 11155111) before creating or managing escrows.'
         );
       }
 
@@ -2009,47 +1540,21 @@ const myReceivedEscrows = myEscrows.filter(
     }
 
     const refreshPromise = (async () => {
-      let refreshSucceeded = false;
-
       try {
-        if (!silent) {
-          setScanProgress({
-            stage: 'Connecting to Ethereum Sepolia',
-            percent: 0,
-            currentBlock: null,
-            targetBlock: null
-          });
-        }
-
-        const discovered = await discoverBlockchainData(progress => {
-          setScanProgress(progress);
-        });
+        const discovered = await discoverBlockchainData();
         setEscrows(discovered.escrows);
         setHistory(discovered.history);
-                refreshSucceeded = true;
         return discovered;
       } catch (error) {
         console.error('Blockchain refresh failed:', error);
         setHistoryError(
           error.message || 'Unable to load Sepolia blockchain data.'
         );
-        setScanProgress(progress => ({
-          ...progress,
-          stage: 'Blockchain synchronisation failed',
-          error: error.message || 'Unable to load Sepolia blockchain data.'
-        }));
         return null;
       } finally {
         if (!silent) {
           setLoadingContracts(false);
           setLoadingHistory(false);
-          if (refreshSucceeded) {
-            setScanProgress(progress => ({
-              ...progress,
-              stage: 'Blockchain data synchronised',
-              percent: 100
-            }));
-          }
         }
         blockchainRefreshPromiseRef.current = null;
       }
@@ -2298,10 +1803,6 @@ const myReceivedEscrows = myEscrows.filter(
       provider.getBlock(receipt.blockNumber)
     ]);
 
-    const timestamp = block
-      ? block.timestamp
-      : null;
-
     const escrowCard = {
       address,
       depositor: args.depositor,
@@ -2315,8 +1816,7 @@ const myReceivedEscrows = myEscrows.filter(
       version: 'V3',
       networkAvailable: true,
       createdBlockNumber: receipt.blockNumber,
-      createdLogIndex: createdLog.logIndex,
-      createdTimestamp: timestamp
+      createdLogIndex: createdLog.logIndex
     };
 
     setEscrows((previous) => [
@@ -2326,6 +1826,10 @@ const myReceivedEscrows = myEscrows.filter(
           item.address.toLowerCase() !== address.toLowerCase()
       )
     ]);
+
+    const timestamp = block
+      ? block.timestamp
+      : null;
 
     const historyItem = {
       type: 'Escrow Created',
@@ -2616,8 +2120,7 @@ const myReceivedEscrows = myEscrows.filter(
           'This escrow has already been refunded.'
         );
       }
-
-      const transaction = await contract.approve();
+const transaction = await contract.approve();
 
       console.log(
         'Payment approval submitted:',
@@ -2753,8 +2256,7 @@ const myReceivedEscrows = myEscrows.filter(
           'This escrow has already been refunded.'
         );
       }
-
-      const transaction = await contract.approveRefund();
+            const transaction = await contract.approveRefund();
 
       console.log(
         'Refund approval submitted:',
@@ -2791,11 +2293,6 @@ const myReceivedEscrows = myEscrows.filter(
 
   const navigationItems = [
     { id: 'overview', label: 'Overview', icon: '◫' },
-    {
-      id: 'marketplace',
-      label: 'Marketplace',
-      icon: '◇'
-    },
     { id: 'escrow', label: 'Escrow Contracts', icon: '◇' },
     { id: 'transactions', label: 'Transactions', icon: '↗' },
     { id: 'profile', label: 'My Profile', icon: '◎' },
@@ -2888,10 +2385,10 @@ const myReceivedEscrows = myEscrows.filter(
 
             <div className="sidebar-network">
               <span className="network-dot"></span>
-              {NETWORK_NAME}
+              Ethereum Sepolia
             </div>
 
-            <p>Chain ID: {SEPOLIA_CHAIN_ID}</p>
+            <p>Chain ID: 11155111</p>
           </div>
         </aside>
 
@@ -2899,58 +2396,13 @@ const myReceivedEscrows = myEscrows.filter(
 
         <div className="dashboard-main">
 
-          {loadingContracts && (
-            <div className="dashboard-content-panel" style={{ marginBottom: '16px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
-                <strong>{scanProgress.stage || 'Synchronising Sepolia data...'}</strong>
-                <strong>{Number(scanProgress.percent || 0)}%</strong>
-              </div>
-
-              <div
-                role="progressbar"
-                aria-label="Sepolia blockchain synchronisation progress"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Number(scanProgress.percent || 0)}
-                style={{ height: '8px', background: 'rgba(128,128,128,0.2)', borderRadius: '999px', overflow: 'hidden', marginTop: '9px' }}
-              >
-                <div
-                  style={{
-                    width: `${Math.max(0, Math.min(100, Number(scanProgress.percent || 0)))}%`,
-                    height: '100%',
-                    background: 'var(--primary-color, #4f46e5)',
-                    borderRadius: '999px',
-                    transition: 'width 250ms ease'
-                  }}
-                />
-              </div>
-
-              {scanProgress.currentBlock != null && (
-                <small className="muted" style={{ display: 'block', marginTop: '7px' }}>
-                  Processed through block {Number(scanProgress.currentBlock).toLocaleString()} of {Number(scanProgress.targetBlock).toLocaleString()}. This percentage tracks the current scanning stage; completed requests are cached.
-                </small>
-              )}
-            </div>
-          )}
-
           {walletError && (
             <div className="alert error-alert">
               <strong>Wallet notice:</strong> {walletError}
             </div>
           )}
 
-          {scanProgress.error && (
-            <div className="alert error-alert" role="alert">
-              <strong>Blockchain synchronisation error:</strong>{' '}
-              {scanProgress.error}
-            </div>
-          )}
-
           {/* OVERVIEW */}
-
-          {activeSection === 'marketplace' && (
-            <Marketplace />
-          )}
 
           {activeSection === 'overview' && (
             <>
@@ -3040,7 +2492,8 @@ const myReceivedEscrows = myEscrows.filter(
                       Connect your wallet to view your created escrows,
                       deposits, refunds and payments received.
                     </p>
-                                      <button
+
+                    <button
                       type="button"
                       className="primary-button"
                       onClick={openWalletSelector}
@@ -3229,7 +2682,7 @@ const myReceivedEscrows = myEscrows.filter(
                   />
                 )}
               </section>
-
+            
                         {/* QUICK ACTIONS */}
 
               <section className="dashboard-content-panel">
@@ -3457,34 +2910,21 @@ const myReceivedEscrows = myEscrows.filter(
                       <option value="refunded">Refunded</option>
                     </select>
                   </div>
-<div className="escrow-filter-group">
-  <label htmlFor="escrow-role">Wallet Role</label>
 
-  <select
-    id="escrow-role"
-    value={roleFilter}
-    onChange={(event) => setRoleFilter(event.target.value)}
-  >
-    <option value="all">All Roles</option>
-    <option value="client">Client / Depositor</option>
-    <option value="beneficiary">Beneficiary</option>
-    <option value="arbiter">Arbiter</option>
-  </select>
-</div>
-                 <div className="escrow-filter-group">
-  <label htmlFor="escrow-sort">Sort By</label>
+                  <div className="escrow-filter-group">
+                    <label htmlFor="escrow-sort">
+                      Sort By
+                    </label>
 
-  <select
-  id="escrow-sort"
-  value={sortOrder}
-  onChange={(e) => setSortOrder(e.target.value)}
->
-  <option value="newest">Newest First</option>
-  <option value="oldest">Oldest First</option>
-  <option value="amount-high">Highest Amount</option>
-  <option value="amount-low">Lowest Amount</option>
-</select>
-</div>
+                    <select
+                      id="escrow-sort"
+                      value={sortOrder}
+                      onChange={(event) => setSortOrder(event.target.value)}
+                    >
+                      <option value="newest">Newest First</option>
+                      <option value="oldest">Oldest First</option>
+                    </select>
+                  </div>
 
                   <div className="escrow-filter-group escrow-search-group">
                     <label htmlFor="escrow-search">
@@ -3499,101 +2939,7 @@ const myReceivedEscrows = myEscrows.filter(
                       placeholder="Search contract or wallet address..."
                     />
                   </div>
-<div className="escrow-filter-group">
-  <label htmlFor="escrow-date-filter">Creation Date</label>
 
-  <select
-    id="escrow-date-filter"
-    value={escrowDateFilter}
-    onChange={(event) => setEscrowDateFilter(event.target.value)}
-  >
-    <option value="all">All Time</option>
-    <option value="today">Today</option>
-    <option value="month">This Month</option>
-    <option value="year">This Year</option>
-    <option value="custom">Custom Date Range</option>
-  </select>
-</div>
-
-{escrowDateFilter === 'custom' && (
-  <>
-    <div className="escrow-filter-group">
-      <label htmlFor="escrow-date-from">From</label>
-
-      <input
-        id="escrow-date-from"
-        type="date"
-        value={escrowDateFrom}
-        onChange={(event) => setEscrowDateFrom(event.target.value)}
-      />
-    </div>
-
-    <div className="escrow-filter-group">
-      <label htmlFor="escrow-date-to">To</label>
-
-      <input
-        id="escrow-date-to"
-        type="date"
-        value={escrowDateTo}
-        min={escrowDateFrom || undefined}
-        onChange={(event) => setEscrowDateTo(event.target.value)}
-      />
-    </div>
-    <div className="escrow-filter-group">
-  <label htmlFor="escrow-role">My Role</label>
-
-  <select
-    id="escrow-role"
-    value={roleFilter}
-    onChange={(e) => setRoleFilter(e.target.value)}
-  >
-    <option value="all">All Roles</option>
-    <option value="depositor">Client (Depositor)</option>
-    <option value="beneficiary">Provider (Beneficiary)</option>
-    <option value="arbiter">Arbiter</option>
-  </select>
-</div>
-<div className="escrow-filter-group">
-  <label htmlFor="escrow-date-filter">Creation Date</label>
-
-  <select
-    id="escrow-date-filter"
-    value={escrowDateFilter}
-    onChange={(e) => setEscrowDateFilter(e.target.value)}
-  >
-    <option value="all">All Time</option>
-    <option value="today">Today</option>
-    <option value="month">This Month</option>
-    <option value="year">This Year</option>
-    <option value="custom">Custom Date Range</option>
-  </select>
-</div>
-
-{escrowDateFilter === 'custom' && (
-  <>
-    <div className="escrow-filter-group">
-      <label htmlFor="escrow-date-from">From</label>
-      <input
-        id="escrow-date-from"
-        type="date"
-        value={escrowDateFrom}
-        onChange={(e) => setEscrowDateFrom(e.target.value)}
-      />
-    </div>
-
-    <div className="escrow-filter-group">
-      <label htmlFor="escrow-date-to">To</label>
-      <input
-        id="escrow-date-to"
-        type="date"
-        value={escrowDateTo}
-        onChange={(e) => setEscrowDateTo(e.target.value)}
-      />
-    </div>
-  </>
-)}
-  </>
-)}
                 </div>
 
                 <div className="escrow-results-header">
@@ -3604,16 +2950,12 @@ const myReceivedEscrows = myEscrows.filter(
                   <button
                     type="button"
                     className="secondary-button"
-                  onClick={() => {
-  setEscrowView('all');
-  setStatusFilter('all');
-  setSearchQuery('');
-  setSortOrder('newest');
-  setRoleFilter('all');
-  setEscrowDateFilter('all');
-  setEscrowDateFrom('');
-  setEscrowDateTo('');
-}}
+                    onClick={() => {
+                      setEscrowView('all');
+                      setStatusFilter('all');
+                      setSearchQuery('');
+                      setSortOrder('newest');
+                    }}
                   >
                     Clear Filters
                   </button>
@@ -3648,75 +2990,60 @@ const myReceivedEscrows = myEscrows.filter(
                       <button
                         type="button"
                         className="secondary-button"
-              onClick={() => {
-  setEscrowView('all');
-  setStatusFilter('all');
-  setSearchQuery('');
-  setSortOrder('newest');
-
-  setRoleFilter('all');
-  setEscrowDateFilter('all');
-  setEscrowDateFrom('');
-  setEscrowDateTo('');
-}}
+                        onClick={() => {
+                          setEscrowView('all');
+                          setStatusFilter('all');
+                          setSearchQuery('');
+                          setSortOrder('newest');
+                        }}
                       >
                         Reset Filters
                       </button>
                     </div>
                   )}
 
-
-              <div className="escrow-grid">
-  {filteredEscrows.map((escrow) => (
-    <div
-      className="escrow-card-wrapper"
-      key={escrow.address}
-    >
-      <p className="escrow-created-date">
-        <strong>Created:</strong>{' '}
-        {formatWATDateTime(escrow.createdTimestamp)}
-      </p>
-
-      <EscrowCard
-        {...escrow}
-        account={account}
-        pendingAction={
-          pendingActions[escrow.address.toLowerCase()] || ''
-        }
-        handleApprove={() =>
-          runEscrowAction(
-            escrow.address,
-            'Approval pending...',
-            () => handleApprove(
-              escrow.address,
-              escrow.arbiter
-            )
-          )
-        }
-        handleRequestRefund={() =>
-          runEscrowAction(
-            escrow.address,
-            'Refund request pending...',
-            () => handleRequestRefund(
-              escrow.address,
-              escrow.depositor
-            )
-          )
-        }
-        handleApproveRefund={() =>
-          runEscrowAction(
-            escrow.address,
-            'Refund approval pending...',
-            () => handleApproveRefund(
-              escrow.address,
-              escrow.arbiter
-            )
-          )
-        }
-      />
-    </div>
-  ))}
-</div>
+                <div className="escrow-grid">
+                  {filteredEscrows.map((escrow) => (
+                    <EscrowCard
+                      key={escrow.address}
+                      {...escrow}
+                      account={account}
+                      pendingAction={
+                        pendingActions[escrow.address.toLowerCase()] || ''
+                      }
+                      handleApprove={() =>
+                        runEscrowAction(
+                          escrow.address,
+                          'Approval pending...',
+                          () => handleApprove(
+                            escrow.address,
+                            escrow.arbiter
+                          )
+                        )
+                      }
+                      handleRequestRefund={() =>
+                        runEscrowAction(
+                          escrow.address,
+                          'Refund request pending...',
+                          () => handleRequestRefund(
+                            escrow.address,
+                            escrow.depositor
+                          )
+                        )
+                      }
+                      handleApproveRefund={() =>
+                        runEscrowAction(
+                          escrow.address,
+                          'Refund approval pending...',
+                          () => handleApproveRefund(
+                            escrow.address,
+                            escrow.arbiter
+                          )
+                        )
+                      }
+                    />
+                  ))}
+                </div>
               </section>
             </>
           )}
@@ -3731,7 +3058,7 @@ const myReceivedEscrows = myEscrows.filter(
                   <h1>Transactions</h1>
 
                   <p className="muted">
-                    Review transactions recorded on {NETWORK_NAME}.
+                    Review transactions recorded on Ethereum Sepolia.
                   </p>
                 </div>
               </section>
@@ -3822,12 +3149,8 @@ const myReceivedEscrows = myEscrows.filter(
               <section className="dashboard-content-panel">
                 <h2>Network information</h2>
 
-             <p className="muted">Network: {NETWORK_NAME}</p>
-<p className="muted">Chain ID: {SEPOLIA_CHAIN_ID}</p>
-
-                <p className="muted">
-                  Factory: {FACTORY_V3_ADDRESS}
-                </p>
+                <p className="muted">Network: Ethereum Sepolia</p>
+                <p className="muted">Chain ID: 11155111</p>
 
                 <a
                   href={`${ETHERSCAN_BASE_URL}/address/${FACTORY_V3_ADDRESS}`}
@@ -3932,4 +3255,4 @@ const myReceivedEscrows = myEscrows.filter(
 }
 
 
-export default App;  
+export default App;
