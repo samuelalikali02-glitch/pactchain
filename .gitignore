@@ -1,9 +1,21 @@
-app/dist
-app/artifacts
-cache
-node_modules
-artifacts
-*.bck
+# Dependencies and generated output
+node_modules/
+**/node_modules/
+app/dist/
+app/build/
+app/artifacts/
+artifacts/
+cache/
+coverage/
+coverage.json
+audit-report.json
+
+# Local environment and secrets
 .env
 .env.*
 !.env.example
+
+# Local editor and operating-system files
+.DS_Store
+*.log
+*.bck
